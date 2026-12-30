@@ -665,14 +665,13 @@ addEventListener('pagehide',save);document.addEventListener('visibilitychange',s
 $('wx').textContent='Rain';$('tm').textContent='Time';
 let netOn=false,room='';
 const ml=()=>lang==1;
-const link_=()=>location.href.split(/[?#]/)[0]+'?room='+room;
-function share(){const u=link_();if(!/^https?:/.test(u))return say('Room: '+room);
-if(navigator.share)navigator.share({title:'നാടൻ ലൈഫ് 3D',url:u}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(u).then(()=>say(ml()?'ലിങ്ക് കോപ്പി ചെയ്തു':'Link copied'),()=>prompt('Link',u));else prompt('Link',u)}
-function mp(){if(netOn)return menu(t('mp')+' : '+room,[[ml()?'🔗 കൂട്ടുകാരെ ക്ഷണിക്കൂ':'🔗 Invite friends',()=>{hide();share()}],[t('back'),pause]]);
+const link_=()=>(location.hostname.endsWith('.github.io')?location.href.split(/[?#]/)[0]:'https://s4730945-design.github.io/nadan-life3/')+'?room='+room;
+function share(){const u=link_();menu('Room: '+room,[[ml()?'📋 ലിങ്ക് കോപ്പി ചെയ്യൂ':'📋 Copy link',()=>{i.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}say(ok?(ml()?'ലിങ്ക് കോപ്പി ചെയ്തു':'Link copied'):(ml()?'ലിങ്കിൽ അമർത്തിപ്പിടിച്ച് കോപ്പി ചെയ്യൂ':'Long-press the link to copy'))}],...(navigator.share?[['📤 Share',()=>navigator.share({title:'നാടൻ ലൈഫ് 3D',url:u}).catch(()=>{})]]:[]),[ml()?'▶ കളി തുടരാം':'▶ Continue',hide]]);const i=document.createElement('input');i.readOnly=true;i.value=u;i.style.cssText='width:min(100%,320px);font-size:14px;padding:10px;user-select:text';ui.children[0].after(i)}
+function mp(){if(netOn)return menu(t('mp')+' : '+room,[[ml()?'🔗 കൂട്ടുകാരെ ക്ഷണിക്കൂ':'🔗 Invite friends',share],[t('back'),pause]]);
 menu(t('mp'),[[ml()?'🏠 റൂം ഉണ്ടാക്കൂ':'🏠 Create room',()=>net(true,Math.random().toString(36).slice(2,7))],[ml()?'🚪 റൂമിൽ ചേരൂ':'🚪 Join room',()=>net(false,i.value)],[t('back'),pause]]);
-const i=document.createElement('input');i.placeholder='Room code';i.style.cssText='font-size:20px;padding:12px';ui.children[0].after(i)}
+const i=document.createElement('input');i.placeholder=ml()?'റൂം കോഡ് / ലിങ്ക്':'Room code or link';i.style.cssText='font-size:20px;padding:12px';ui.children[0].after(i)}
 function share_(){menu('Room: '+room,[[ml()?'🔗 ലിങ്ക് അയക്കൂ':'🔗 Send link',share],[ml()?'▶ കളി തുടരാം':'▶ Continue',hide]])}
-function net(host,raw){const code=raw.trim().toLowerCase().replace(/\W/g,'');if(!code||netOn)return;netOn=true;room=code;hide();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onerror=()=>{netOn=false;say('No internet')};s.onload=()=>{const id='naadan3d-'+code,me_=Math.random().toString(36).slice(2),peer=host?new Peer(id):new Peer(),cs=[],others={};
+function net(host,raw){const code=(raw.match(/room=([a-z0-9]+)/i)?.[1]||raw).trim().toLowerCase().replace(/\W/g,'');if(!code||netOn)return;netOn=true;room=code;hide();const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';s.onerror=()=>{netOn=false;say('No internet')};s.onload=()=>{const id='naadan3d-'+code,me_=Math.random().toString(36).slice(2),peer=host?new Peer(id):new Peer(),cs=[],others={};
 const got=(d,from)=>{let o=others[d.i];if(!o){o=others[d.i]=human(0x2458a8);say(ml()?'ഒരു കൂട്ടുകാരൻ വന്നു':'A friend joined')}o.seen=Date.now();o.position.set(d.x,0,d.z);o.rotation.y=d.r;if(host)cs.forEach(c=>c!==from&&c.open&&c.send(d))};
 const link=c=>{cs.push(c);c.on('data',d=>got(d,c));c.on('open',()=>say('Connected ✓'))};
 peer.on('error',e=>{say(e.type);if(['unavailable-id','peer-unavailable','network','server-error'].includes(e.type)){netOn=false;peer.destroy()}});peer.on('open',()=>{if(host){say('Room: '+code);share_();peer.on('connection',link)}else link(peer.connect(id))});
